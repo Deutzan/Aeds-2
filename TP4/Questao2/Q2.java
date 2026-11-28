@@ -9,7 +9,7 @@ public class Q2 {
         Veiculo[] todos = LerCSV.ler("/tmp/veiculos.csv");
 
         // Vetor para armazenar somente os veículos pedidos na entrada
-        Veiculo[] selecionados = new Veiculo[50];
+        Veiculo[] selecionados = new Veiculo[51];
 
         int quantidade = 0;
 
@@ -46,7 +46,7 @@ public class Q2 {
         Veiculo.InsertionSortParcial(selecionados, quantidade,k);
 
         // Imprime os veículos
-        LerCSV.printCarro(selecionados, quantidade);
+        LerCSV.printCarro(selecionados, k);
     }
 }
 
@@ -345,7 +345,7 @@ class Veiculo {
         //ordena por modelo
         for (int i = 1; i < quantidade; i++) {
             Veiculo atual = veiculos[i];
-            int j = i - 1;
+            int j = (i < k) ? i - 1 : k - 1;
             while (j >= 0 && veiculos[j].getMarca().compareTo(atual.getMarca()) > 0) {
                 veiculos[j + 1] = veiculos[j];
                 j--;

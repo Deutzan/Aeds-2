@@ -290,7 +290,7 @@ int main() {
     QuickSortParcial(selecionados,0,qtdSelecionados - 1,k);
 
     // Imprime os selecionados já ordenados
-    for (int i = 0; i < qtdSelecionados; i++) {
+    for (int i = 0; i < k; i++) {
         char buffer[300];
         formatVeiculo(selecionados[i], buffer);
         printf("%s\n", buffer);

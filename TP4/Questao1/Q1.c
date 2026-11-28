@@ -1,358 +1,270 @@
-import java.io.BufferedReader;
-import java.io.FileReader;
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
 
-public class Q1 {
+typedef struct Data {
+    int dia;
+    int mes;
+    int ano;
+} Data;
 
-    public static void main(String[] args) {
-        int k = 10;
-        // Lê todos os veículos do arquivo CSV
-        Veiculo[] todos = LerCSV.ler("/tmp/veiculos.csv");
+typedef struct Veiculos {
+    int id;
+    char marca[30];
+    char modelo[40];
+    int ano;
+    char categoria[40];
+    char combustivel[30];
+    int cilindros;
+    double cilindrada;
+    char transmissao[22];
+    char tracao[35];
+    double consumo_cidade;
+    double consumo_estrada;
+    double co2;
+    bool turbo;
+    Data data_registro;
+} Veiculos;
 
-        // Vetor para armazenar somente os veículos pedidos na entrada
-        Veiculo[] selecionados = new Veiculo[50];
+// ==================== PROTOTIPOS ====================
 
-        int quantidade = 0;
+Veiculos* LerCSV(char* caminhoArquivo, int* n);
 
-        // Lê os IDs até encontrar -1
-        try {
-            BufferedReader entrada = new BufferedReader(
-                new java.io.InputStreamReader(System.in)
-            );
+Veiculos* ParseVeiculo(char* s);
 
-            String linha;
+Data ParseData(char* s);
 
-            while ((linha = entrada.readLine()) != null) {
+void formatVeiculo(Veiculos v, char* buffer);
 
-                int id = Integer.parseInt(linha);
+void formatData(Data d, char* buffer);
 
-                if (id == -1) {
-                    break;
-                }
 
-                Veiculo veiculo = LerCSV.buscarPorId(todos, id);
+// LER CSV
+Veiculos* LerCSV(char* caminhoArquivo, int* n) {
+    FILE* arquivo = fopen(caminhoArquivo, "r");
 
-                if (veiculo != null) {
-                    selecionados[quantidade] = veiculo;
-                    quantidade++;
-                }
-            }
+    if (arquivo == NULL) {
+        return NULL;
+    }
+    int capacidade = 100;
 
-        } catch (Exception e) {
-            System.out.println("Erro ao ler a entrada.");
-            e.printStackTrace();
+    Veiculos* veiculos = malloc(capacidade * sizeof(Veiculos));
+    char linha[500];
+    *n = 0;
+    // Ignora o cabeçalho
+    fgets(linha, sizeof(linha), arquivo);
+    while (fgets(linha, sizeof(linha), arquivo) != NULL) {
+        strtok(linha, "\n");
+        Veiculos* v = ParseVeiculo(linha);
+        veiculos[*n] = *v;
+        free(v);
+        (*n)++;
+
+        // Aumenta o vetor se necessário
+        if (*n >= capacidade) {
+            capacidade *= 2;
+            veiculos = realloc(veiculos, capacidade * sizeof(Veiculos));
         }
+    }
 
-        // Ordena somente os veículos selecionados
-        Veiculo.SelectionsortParcial(selecionados, quantidade,k);
+    fclose(arquivo);
+    return veiculos;
+}
 
-        // Imprime os veículos
-        LerCSV.printCarro(selecionados, quantidade);
+
+// PARSE VEICULO
+
+Veiculos* ParseVeiculo(char* s) {
+    Veiculos* v = malloc(sizeof(Veiculos));
+    char turbo[6];
+    char data[11];
+
+    sscanf(s,"%d,%29[^,],%39[^,],%d,%39[^,],%29[^,],%d,%lf,%21[^,],%34[^,],%lf,%lf,%lf,%5[^,],%10[^\n]",
+        &v->id,
+        v->marca,
+        v->modelo,
+        &v->ano,
+        v->categoria,
+        v->combustivel,
+        &v->cilindros,
+        &v->cilindrada,
+        v->transmissao,
+        v->tracao,
+        &v->consumo_cidade,
+        &v->consumo_estrada,
+        &v->co2,
+        turbo,
+        data
+    );
+    v->turbo = strcmp(turbo, "true") == 0;
+    v->data_registro = ParseData(data);
+
+    return v;
+}
+
+int compararModeloIgnorandoCaixa(const char* a, const char* b) {
+    int i = 0;
+    while (a[i] != '\0' && b[i] != '\0') {
+        char ca = a[i];
+        char cb = b[i];
+
+        if (ca >= 'A' && ca <= 'Z') {
+            ca = ca + ('a' - 'A');
+        }
+        if (cb >= 'A' && cb <= 'Z') {
+            cb = cb + ('a' - 'A');
+        }
+        if (ca != cb) {
+            return ca - cb;
+        }
+        i++;
+    }
+    return a[i] - b[i];
+}
+
+
+// SELECTION SORT
+
+void selectionSortParcial(Veiculos* veiculos, int n, int k) {
+    for (int i = 0; i < k; i++) {
+        int menor = i;
+        for (int j = i + 1; j < n; j++) {
+            if (compararModeloIgnorandoCaixa(veiculos[j].modelo, veiculos[menor].modelo) < 0) {
+                menor = j;
+            }
+        }
+        if (menor != i) {
+            Veiculos temp = veiculos[i];
+            veiculos[i] = veiculos[menor];
+            veiculos[menor] = temp;
+        }
     }
 }
 
-// LerCSV
-class LerCSV {
 
-    public static Veiculo[] ler(String carro) {
-
-        Veiculo[] veiculos = new Veiculo[501];
-        int quantidade = 0;
-
-        try {
-            BufferedReader arquivo = new BufferedReader(new FileReader(carro));
-
-            // Ignora o cabeçalho
-            arquivo.readLine();
-
-            String linha;
-            while ((linha = arquivo.readLine()) != null) {
-                Veiculo veiculo = Veiculo.ParseVeiculo(linha);
-                veiculos[quantidade] = veiculo;
-                quantidade++;
-            }
-
-            arquivo.close();
-
-        } catch (Exception e) {
-            System.out.println("Erro ao ler o arquivo.");
-            e.printStackTrace();
-        }
-        return veiculos;
-    }
-
-
-    // Busca um veículo pelo ID
-    public static Veiculo buscarPorId(Veiculo[] veiculos, int id) {
-        for (int i = 0; i < veiculos.length; i++) {
-            if (veiculos[i] != null &&
-                veiculos[i].getId() == id) {
-                return veiculos[i];
-            }
-        }
-        return null;
-    }
-
-
-    // Imprime somente a quantidade de veículos selecionados
-    public static void printCarro(Veiculo[] veiculos, int quantidade) {
-        for (int i = 0; i < quantidade; i++) {
-            if (veiculos[i] != null) {
-                System.out.println(veiculos[i].format());
-            }
-        }
-    }
+// PARSE DATA
+Data ParseData(char* s) {
+    Data data;
+    sscanf(s,"%d-%d-%d",&data.ano,&data.mes,&data.dia);
+    return data;
 }
 
-// Data
-class Data {
-    private int dia;
-    private int mes;
-    private int ano;
 
-
-    public Data() {
-        this.dia = 0;
-        this.mes = 0;
-        this.ano = 0;
-    }
-
-
-    public Data(int dia, int mes, int ano) {
-        this.dia = dia;
-        this.mes = mes;
-        this.ano = ano;
-    }
-
-    public int getDia() {
-        return dia;
-    }
-
-    public void setDia(int dia) {
-        this.dia = dia;
-    }
-
-    public int getMes() {
-        return mes;
-    }
-
-    public void setMes(int mes) {
-        this.mes = mes;
-    }
-
-    public int getAno() {
-        return ano;
-    }
-
-    public void setAno(int ano) {
-        this.ano = ano;
-    }
-
-    public static Data ParseDia(String dataRegistro) {
-        String[] data = dataRegistro.split("-");
-        int anoData = Integer.parseInt(data[0]);
-        int mesData = Integer.parseInt(data[1]);
-        int diaData = Integer.parseInt(data[2]);
-        
-        return new Data(diaData, mesData, anoData);
-    }
-
-
-    public String format() {
-        return String.format("%02d/%02d/%04d",dia, mes,ano);
-    }
+// FORMAT DATA
+void formatData(Data d, char* buffer) {
+    sprintf(buffer, "%02d/%02d/%04d", d.dia, d.mes, d.ano);
 }
 
-// Veiculo
-class Veiculo {
-    private int id;
-    private String marca;
-    private String modelo;
-    private int ano;
-    private String categoria;
-    private String combustivel;
-    private int cilindros;
-    private double cilindrada;
-    private String transmissao;
-    private String tracao;
-    private double consumo_cidade;
-    private double consumo_estrada;
-    private double co2;
-    private boolean turbo;
-    private Data data_registro;
+
+// FORMAT COMBUSTIVEL
+void formatCombustivel(const char* combustivel, char* buffer) {
+    char temp[30];
+    sprintf(temp, "%s", combustivel);
+
+    for (int i = 0; temp[i] != '\0'; i++) {
+        if (temp[i] == ';') {
+            temp[i] = ',';
+        }
+    }
+    sprintf(buffer, "[%s]", temp);
+}
 
 
-    public Veiculo(
-        int id,
-        String marca,
-        String modelo,
-        int ano,
-        String categoria,
-        String combustivel,
-        int cilindros,
-        double cilindrada,
-        String transmissao,
-        String tracao,
-        double consumo_cidade,
-        double consumo_estrada,
-        double co2,
-        boolean turbo,
-        Data data_registro
-    ) {
+// FORMAT VEICULO 
+void formatVeiculo(Veiculos v, char* buffer) {
+    char data[30];
+    char combustivelFormatado[35];
 
-        this.id = id;
-        this.marca = marca;
-        this.modelo = modelo;
-        this.ano = ano;
-        this.categoria = categoria;
-        this.combustivel = combustivel;
-        this.cilindros = cilindros;
-        this.cilindrada = cilindrada;
-        this.transmissao = transmissao;
-        this.tracao = tracao;
-        this.consumo_cidade = consumo_cidade;
-        this.consumo_estrada = consumo_estrada;
-        this.co2 = co2;
-        this.turbo = turbo;
-        this.data_registro = data_registro;
+    formatData(v.data_registro, data);
+    formatCombustivel(v.combustivel, combustivelFormatado);
+
+    sprintf(buffer,"[%d ## %s ## %s ## %d ## %s ## %s ## %d ## %.1lf ## %s ## %s ## %.2lf ## %.2lf ## %.1lf ## %s ## %s]",
+        v.id,
+        v.marca,
+        v.modelo,
+        v.ano,
+        v.categoria,
+        combustivelFormatado,
+        v.cilindros,
+        v.cilindrada,
+        v.transmissao,
+        v.tracao,
+        v.consumo_cidade,
+        v.consumo_estrada,
+        v.co2,
+        v.turbo ? "true" : "false",
+        data
+    );
+}
+
+
+//LE OS IDS DIGITADOS
+int* LerIds(int* qtdIds) {
+    int capacidade = 100;
+    int* ids = malloc(capacidade * sizeof(int));
+    *qtdIds = 0;
+    int id;
+    while (scanf("%d", &id) == 1 && id != -1) {
+        ids[*qtdIds] = id;
+        (*qtdIds)++;
+        if (*qtdIds >= capacidade) {
+            capacidade *= 2;
+            ids = realloc(ids, capacidade * sizeof(int));
+        }
+    }
+    return ids;
+}
+
+
+// Verifica se um id está na lista de ids digitados
+bool idEstaNaLista(int id, int* ids, int qtdIds) {
+
+    for (int i = 0; i < qtdIds; i++) {
+        if (ids[i] == id) {
+            return true;
+        }
     }
 
+    return false;
+}
 
-    public int getId() {
-        return id;
+int main() {
+    int n;
+    int k = 10;
+    // Lê todos os veículos do CSV
+    Veiculos* veiculos = LerCSV("/tmp/veiculos.csv", &n);
+
+    if (veiculos == NULL) {
+        return 1;
     }
 
-    public String getMarca() {
-        return marca;
+    // Lê os ids digitados (termina em -1)
+    int qtdIds;
+    int* ids = LerIds(&qtdIds);
+
+    // Filtra somente os veículos cujo id foi digitado
+    Veiculos* selecionados = malloc(qtdIds * sizeof(Veiculos));
+    int qtdSelecionados = 0;
+
+    for (int i = 0; i < n; i++) {
+        if (idEstaNaLista(veiculos[i].id, ids, qtdIds)) {
+            selecionados[qtdSelecionados] = veiculos[i];
+            qtdSelecionados++;
+        }
     }
 
-    public String getModelo() {
-        return modelo;
+    // Ordena apenas os selecionados
+    selectionSortParcial(selecionados, qtdSelecionados,k);
+
+    // Imprime os selecionados já ordenados
+    for (int i = 0; i < k; i++) {
+        char buffer[300];
+        formatVeiculo(selecionados[i], buffer);
+        printf("%s\n", buffer);
     }
 
-    public int getAno() {
-        return ano;
-    }
-
-    public String getCategoria() {
-        return categoria;
-    }
-
-    public String getCombustivel() {
-        return combustivel;
-    }
-
-    public int getCilindros() {
-        return cilindros;
-    }
-
-    public double getCilindrada() {
-        return cilindrada;
-    }
-
-    public String getTransmissao() {
-        return transmissao;
-    }
-
-    public String getTracao() {
-        return tracao;
-    }
-
-    public double getConsumo_cidade() {
-        return consumo_cidade;
-    }
-
-    public double getConsumo_estrada() {
-        return consumo_estrada;
-    }
-
-    public double getCo2() {
-        return co2;
-    }
-
-    public boolean isTurbo() {
-        return turbo;
-    }
-
-    public Data getData_registro() {
-        return data_registro;
-    }
-
-    // Parse do veículo
-    public static Veiculo ParseVeiculo(String linha) {
-        String[] dados = linha.split(",(?=(?:[^\\[]*\\[[^\\]]*\\])*[^\\]]*$)");
-
-        int id = Integer.parseInt(dados[0]);
-        String marca = dados[1];
-        String modelo = dados[2];
-        int ano = Integer.parseInt(dados[3]);
-        String categoria = dados[4];
-        String combustivel = dados[5];
-        int cilindros = Integer.parseInt(dados[6]);
-        double cilindrada = Double.parseDouble(dados[7]);
-        String transmissao = dados[8];
-        String tracao = dados[9];
-        double consumoCidade = Double.parseDouble(dados[10]);
-        double consumoEstrada = Double.parseDouble(dados[11]);
-        double co2 = Double.parseDouble(dados[12]);
-        boolean turbo = Boolean.parseBoolean(dados[13]);
-        Data dataRegistro = Data.ParseDia(dados[14]);
-
-        return new Veiculo(
-            id,
-            marca,
-            modelo,
-            ano,
-            categoria,
-            combustivel,
-            cilindros,
-            cilindrada,
-            transmissao,
-            tracao,
-            consumoCidade,
-            consumoEstrada,
-            co2,
-            turbo,
-            dataRegistro
-        );
-    }
-
-    // Format
-    public String format() {
-        String s = String.format("[%d ## %s ## %s ## %d ## %s ## [%s] ## %d ## %.1f ## %s ## %s ## %.2f ## %.2f ## %.1f ## %b ## ",
-            id,
-            marca,
-            modelo,
-            ano,
-            categoria,
-            combustivel,
-            cilindros,
-            cilindrada,
-            transmissao,
-            tracao,
-            consumo_cidade,
-            consumo_estrada,
-            co2,
-            turbo
-        );
-        s += data_registro.format();
-        s += "]";
-        return s;
-    }
-
-    // Insertion Sort
-    public static void SelectionsortParcial(Veiculo[] veiculos, int quantidade,int k) {
-        // Começa na segunda posição
-        //ordena por modelo
-        for (int i = 1; i < k; i++) {
-            Veiculo chave = veiculos[i];
-            int j = i - 1;
-
-            // Move os elementos maiores que a chave para a direita
-            while (j >= 0 && veiculos[j].getModelo().compareTo(chave.getModelo()) > 0) {
-                veiculos[j + 1] = veiculos[j];
-                j--;
-            }
-            veiculos[j + 1] = chave;
-        }       
-    }
+    free(veiculos);
+    free(ids);
+    free(selecionados);
 }

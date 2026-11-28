@@ -4,7 +4,6 @@ public class heap {
         int[] vetor = {5, 3, 8, 4, 2, 7, 1, 10, 6, 9,15,35,32,6778,213,4,1,34,3};
 
         heapsort(vetor);
-
         mostrar(vetor);
     }
 
