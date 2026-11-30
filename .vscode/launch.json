@@ -3,6 +3,13 @@
   "configurations": [
     {
       "type": "java",
+      "name": "DiretaReHash",
+      "request": "launch",
+      "mainClass": "DiretaReHash",
+      "projectName": "Aeds-2_ad88b01b"
+    },
+    {
+      "type": "java",
       "name": "Direta",
       "request": "launch",
       "mainClass": "Direta",
