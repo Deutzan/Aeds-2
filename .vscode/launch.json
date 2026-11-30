@@ -3,6 +3,13 @@
   "configurations": [
     {
       "type": "java",
+      "name": "Direta",
+      "request": "launch",
+      "mainClass": "Direta",
+      "projectName": "Aeds-2_ad88b01b"
+    },
+    {
+      "type": "java",
       "name": "q3",
       "request": "launch",
       "mainClass": "q3",
